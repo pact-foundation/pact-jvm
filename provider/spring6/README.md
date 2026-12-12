@@ -76,6 +76,8 @@ class ContractVerificationTest {
 }
 ```
 
+With `@WebMvcTest`, you can use `PactVerificationSpring6Provider` with a `Spring6MockMvcTestTarget` that takes the injected `MockMvc`.
+
 You can also use `Spring6MockMvcTestTarget` for tests without spring context by providing the controllers manually. 
 
 For example:
@@ -106,9 +108,6 @@ class MockMvcTestTargetStandaloneMockMvcTestJava {
     }
 }
 ```
-
-**Important:** Since `@WebMvcTest` starts only Spring MVC components you can't use `PactVerificationSpring6Provider` 
-and need to fallback to `PactVerificationInvocationContextProvider`
 
 ## Webflux tests
 
