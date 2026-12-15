@@ -2,6 +2,8 @@ package au.com.dius.pact.core.model
 
 import org.apache.commons.collections4.iterators.PushbackIterator
 import org.apache.commons.lang3.StringUtils
+import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 
 const val PATH_SPECIAL_CHARS = "'[].@ \t\n"
 const val EXP_ALLOWED_SPECIAL_CHARS = "-_:#@"
@@ -183,7 +185,20 @@ fun pathExp(chars: PushbackIterator<IndexedValue<Char>>, tokens: MutableList<Pat
   }
 }
 
+private const val MAX_CACHED_PATHS = 10_000
+private val parsedPaths = ConcurrentHashMap<String, List<PathToken>>()
+
 fun parsePath(path: String): List<PathToken> {
+  parsedPaths[path]?.let { return it }
+  val tokens = Collections.unmodifiableList(parsePathExpression(path))
+  if (parsedPaths.size >= MAX_CACHED_PATHS) {
+    parsedPaths.clear()
+  }
+  parsedPaths[path] = tokens
+  return tokens
+}
+
+private fun parsePathExpression(path: String): List<PathToken> {
   val tokens = ArrayList<PathToken>()
 
   // parse_path_exp -> $ path_exp | empty

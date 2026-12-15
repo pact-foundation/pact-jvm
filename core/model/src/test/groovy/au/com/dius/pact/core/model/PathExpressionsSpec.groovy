@@ -232,4 +232,31 @@ class PathExpressionsSpec extends Specification {
     [PathToken.StarIndex.INSTANCE]                                                    | '[*]'
     [PathToken.Root.INSTANCE, new PathToken.Field('a'), PathToken.StarIndex.INSTANCE] | '$.a[*]'
   }
+
+  def 'parsing the same expression again returns the cached tokens'() {
+    expect:
+    PathExpressionsKt.parsePath('$.cached.path[*]').is(PathExpressionsKt.parsePath('$.cached.path[*]'))
+  }
+
+  def 'cached tokens cannot be modified by a caller'() {
+    when:
+    PathExpressionsKt.parsePath('$.immutable.path').add(PathToken.StarIndex.INSTANCE)
+
+    then:
+    thrown(UnsupportedOperationException)
+  }
+
+  def 'an invalid expression is not cached and fails every time'() {
+    when:
+    PathExpressionsKt.parsePath('not.a.path')
+
+    then:
+    thrown(InvalidPathExpression)
+
+    when:
+    PathExpressionsKt.parsePath('not.a.path')
+
+    then:
+    thrown(InvalidPathExpression)
+  }
 }
