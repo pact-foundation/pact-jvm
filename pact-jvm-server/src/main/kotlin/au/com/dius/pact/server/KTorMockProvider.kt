@@ -30,8 +30,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.zip.DeflaterInputStream
 import java.util.zip.GZIPInputStream
+import java.util.zip.InflaterInputStream
 
 private val logger = KotlinLogging.logger {}
 
@@ -47,7 +47,7 @@ abstract class BaseKTorMockProvider(override val config: MockProviderConfig): St
       val stream = call.receiveStream()
       when (bodyIsCompressed(headers["Content-Encoding"])) {
         "gzip" -> GZIPInputStream(stream).readBytes()
-        "deflate" -> DeflaterInputStream(stream).readBytes()
+        "deflate" -> InflaterInputStream(stream).readBytes()
         else -> stream.readBytes()
       }
     }

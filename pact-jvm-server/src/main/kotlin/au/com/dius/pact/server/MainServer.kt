@@ -20,8 +20,8 @@ import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.zip.DeflaterInputStream
 import java.util.zip.GZIPInputStream
+import java.util.zip.InflaterInputStream
 
 data class ServerStateStore(var state: ServerState = ServerState())
 
@@ -52,7 +52,7 @@ class MainServer(val store: ServerStateStore, val serverConfig: Config) {
       val stream = call.receiveStream()
       when (bodyIsCompressed(headers["Content-Encoding"])) {
         "gzip" -> GZIPInputStream(stream).readBytes()
-        "deflate" -> DeflaterInputStream(stream).readBytes()
+        "deflate" -> InflaterInputStream(stream).readBytes()
         else -> stream.readBytes()
       }
     }

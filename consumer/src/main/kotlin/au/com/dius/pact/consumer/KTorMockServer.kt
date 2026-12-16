@@ -37,8 +37,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import io.ktor.http.parseHeaderValue
 import java.net.URI
-import java.util.zip.DeflaterInputStream
 import java.util.zip.GZIPInputStream
+import java.util.zip.InflaterInputStream
 
 private val logger = KotlinLogging.logger {}
 
@@ -116,7 +116,7 @@ class KTorMockServer @JvmOverloads constructor(
       val stream = call.receiveStream()
       when (bodyIsCompressed(request.headers["Content-Encoding"])) {
         "gzip" -> GZIPInputStream(stream).readBytes()
-        "deflate" -> DeflaterInputStream(stream).readBytes()
+        "deflate" -> InflaterInputStream(stream).readBytes()
         else -> stream.readBytes()
       }
     }
