@@ -702,6 +702,85 @@ javaOptions in Test := Seq("-Dpact.rootDir=some/other/directory")
 You can override the directory the pacts are written in a test by adding the `@PactDirectory` annotation to the test
 class.
 
+### Gradle build cache
+
+With `--build-cache` or `org.gradle.caching=true`, Gradle can restore a `Test` task from the cache after `clean`
+without running the tests. Gradle restores only declared outputs, so the pact files will be missing unless you
+register their directory on the task that generates them.
+
+For the default `build/pacts` directory, leave `pact.rootDir` unset and declare the output in your build script.
+
+**Groovy DSL (`build.gradle`)**
+
+```groovy
+tasks.named('test', Test) {
+    outputs.dir(layout.buildDirectory.dir('pacts')).withPropertyName('pactDir')
+}
+```
+
+**Kotlin DSL (`build.gradle.kts`)**
+
+```gradle
+tasks.named<Test>("test") {
+    outputs.dir(layout.buildDirectory.dir("pacts")).withPropertyName("pactDir")
+}
+```
+
+For a custom directory such as `build/pact-tests`, setting `systemProperty("pact.rootDir", "${projectDir}/build/pact-tests")`
+adds the absolute path to the task's cache key without declaring an output. This can prevent cache hits across
+checkouts or CI agents. Replace that setting with a standalone `CommandLineArgumentProvider`. Its `@OutputDirectory`
+registers the output, and `asArguments()` supplies the absolute path to the test JVM without putting it in the cache key.
+The provider also works with Gradle's configuration cache.
+
+**Kotlin DSL (`build.gradle.kts`)**
+
+```gradle
+import org.gradle.process.CommandLineArgumentProvider
+
+class PactOutputDirArgProvider(
+    @get:OutputDirectory
+    val outputDir: Provider<Directory>
+) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dpact.rootDir=${outputDir.get().asFile.absolutePath}")
+}
+
+tasks.named<Test>("test") {
+    jvmArgumentProviders.add(PactOutputDirArgProvider(layout.buildDirectory.dir("pact-tests")))
+}
+```
+
+**Groovy DSL (`build.gradle`)**
+
+```groovy
+import org.gradle.process.CommandLineArgumentProvider
+
+class PactOutputDirArgProvider implements CommandLineArgumentProvider {
+    @OutputDirectory
+    final Provider<Directory> outputDir
+
+    PactOutputDirArgProvider(Provider<Directory> outputDir) {
+        this.outputDir = outputDir
+    }
+
+    @Override
+    Iterable<String> asArguments() {
+        ["-Dpact.rootDir=${outputDir.get().asFile.absolutePath}".toString()]
+    }
+}
+
+tasks.named('test', Test) {
+    jvmArgumentProviders.add(new PactOutputDirArgProvider(layout.buildDirectory.dir('pact-tests')))
+}
+```
+
+If both `test` and `integrationTest` generate pacts, give each task its own directory. Overlapping outputs disable
+caching. If a test class uses `@PactDirectory`, also register that path with `outputs.dir(...)` on the corresponding
+`Test` task.
+
+To verify either configuration, run `./gradlew --build-cache --configuration-cache clean test` twice without changing
+any inputs. On the second run, check that Gradle reports `:test FROM-CACHE` and that the generated `*.json` files
+are back in `build/pacts` or `build/pact-tests`, whichever you configured.
+
 ## Forcing pact files to be overwritten (3.6.5+)
 
 By default, when the pact file is written, it will be merged with any existing pact file. To force the file to be 
