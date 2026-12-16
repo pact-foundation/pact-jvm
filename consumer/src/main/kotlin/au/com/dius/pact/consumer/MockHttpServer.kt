@@ -45,8 +45,8 @@ import java.nio.charset.Charset
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
-import java.util.zip.DeflaterInputStream
 import java.util.zip.GZIPInputStream
+import java.util.zip.InflaterInputStream
 
 /**
  * Returns a mock server for the pact and config
@@ -299,7 +299,7 @@ abstract class BaseJdkMockServer(
     val contentType = contentType(exchange.requestHeaders)
     val bodyContents = when (bodyIsCompressed(exchange.requestHeaders.getFirst("Content-Encoding"))) {
       "gzip" -> GZIPInputStream(exchange.requestBody).readBytes()
-      "deflate" -> DeflaterInputStream(exchange.requestBody).readBytes()
+      "deflate" -> InflaterInputStream(exchange.requestBody).readBytes()
       else -> exchange.requestBody.readBytes()
     }
     val body = if (bodyContents.isEmpty()) {
