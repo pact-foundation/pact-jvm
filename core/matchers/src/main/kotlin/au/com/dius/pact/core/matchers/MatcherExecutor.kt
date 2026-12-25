@@ -56,7 +56,7 @@ import java.time.format.DateTimeParseException
 
 private val logger = KotlinLogging.logger {}
 private val integerRegex = Regex("^-?\\d+$")
-private val decimalRegex = Regex("^0|-?\\d+\\.\\d*$")
+private val decimalRegex = Regex("^0|-?\\d+(\\.\\d*([eE][+-]?\\d+)?|[eE][+-]?\\d+)$")
 private val booleanRegex = Regex("^true|false$")
 
 fun valueOf(value: Any?): String {
@@ -361,11 +361,9 @@ fun matchDecimal(actual: Any?, context: MatchingContext? = null): Boolean {
     actual == 0 -> true
     actual is Float -> true
     actual is Double -> true
-    actual is BigDecimal && (actual == BigDecimal.ZERO || actual.scale() > 0) -> true
-    actual is JsonValue.Decimal -> {
-      val bigDecimal = actual.toBigDecimal()
-      bigDecimal == BigDecimal.ZERO || bigDecimal.scale() > 0
-    }
+    actual is BigDecimal && (actual == BigDecimal.ZERO || actual.scale() != 0) -> true
+    // The scale can't be used here, as it is zero or negative for numbers like 1.2345678E7 and 1.0E7
+    actual is JsonValue.Decimal -> actual.toBigDecimal() == BigDecimal.ZERO || decimalRegex.matches(actual.toString())
     actual is JsonValue.Integer -> decimalRegex.matches(actual.toString())
     isString(actual) && context?.coerceNumbers ?: false -> decimalRegex.matches(actual.toString())
     actual is Node -> decimalRegex.matches(actual.nodeValue)

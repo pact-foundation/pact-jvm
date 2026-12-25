@@ -1,6 +1,7 @@
 package au.com.dius.pact.core.matchers
 
 import au.com.dius.pact.core.model.matchingrules.MatchingRuleCategory
+import au.com.dius.pact.core.support.json.JsonParser
 import au.com.dius.pact.core.support.json.JsonValue
 import groovy.transform.TupleConstructor
 import org.w3c.dom.Document
@@ -10,6 +11,8 @@ import org.w3c.dom.NodeList
 import org.w3c.dom.UserDataHandler
 import spock.lang.Specification
 
+import static au.com.dius.pact.core.model.matchingrules.NumberTypeMatcher.NumberType.DECIMAL
+import static au.com.dius.pact.core.model.matchingrules.NumberTypeMatcher.NumberType.INTEGER
 import static au.com.dius.pact.core.model.matchingrules.NumberTypeMatcher.NumberType.NUMBER
 
 @SuppressWarnings(['LineLength', 'SpaceAroundOperator', 'GetterMethodCouldBeProperty'])
@@ -144,6 +147,26 @@ class MatcherExecutorKtSpec extends Specification {
     100 as BigInteger                | false
     BigInteger.ZERO                  | false
     BigDecimal.ZERO                  | true
+    1E3                              | true
+    '1.0E7'                          | false
+  }
+
+  def 'matching JSON numbers with an exponent'() {
+    given:
+    def actual = JsonParser.INSTANCE.parseString(json)
+    def mismatches = { type ->
+      MatcherExecutorKt.matchNumber(type, ['$'], new JsonValue.Decimal('1.5'.chars), actual,
+        { a, b, c, d -> new BodyMismatch(a, b, c) } as MismatchFactory, null)
+    }
+
+    expect:
+    mismatches(NUMBER).empty
+    mismatches(DECIMAL).empty
+    !mismatches(INTEGER).empty
+
+    where:
+
+    json << ['1.0E7', '-1.0E7', '1.2345678E7', '1.23456789E7', '1.0E-4', '1E3', '1e+21', '1e-7']
   }
 
   @SuppressWarnings('UnnecessaryCast')
@@ -162,6 +185,10 @@ class MatcherExecutorKtSpec extends Specification {
     '100.0'                          | true
     '100.0x'                         | false
     'x100.0'                         | false
+    '1.0E7'                          | true
+    '1e3'                            | true
+    '1.0E'                           | false
+    'E7'                             | false
   }
 
   @TupleConstructor
