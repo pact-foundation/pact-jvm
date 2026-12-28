@@ -1136,7 +1136,7 @@ Then any pending pacts will not cause a build failure.
 
 There is a `can-i-deploy` goal that you can use to preform a deployment safety check. This task requires two
 parameters: `pacticipant` and either `pacticipantVersion` or `latest=true`. It will use the broker configuration values 
-from the your POM. 
+from the your POM. To check the latest version with a tag, set `latest` to the tag (for example `latest=prod`).
 
 **NOTE:** It is recommended to use the [Pact CLI](https://docs.pact.io/implementation_guides/cli) to execute the
 Can I Deploy check, as it will always be up to date with features in the Pact broker.

@@ -71,9 +71,9 @@ abstract class PactCanIDeployTask extends PactCanIDeployBaseTask {
     }
     String pacticipant = pacticipant.get()
     Latest latest = setupLatestParam()
-    if ((latest instanceof Latest.UseLatestTag || latest.latest == false) &&
-      !pacticipantVersion.present) {
-      throw new GradleScriptException('The CanIDeploy task requires -PpacticipantVersion=... or -Platest=true', null)
+    if (latest instanceof Latest.UseLatest && !latest.latest && !pacticipantVersion.present) {
+      throw new GradleScriptException('The CanIDeploy task requires -PpacticipantVersion=..., -Platest=true or ' +
+        '-Platest=<TAG>', null)
     }
     String pacticipantVersion = pacticipantVersion.orElse('').get()
     String toTag = null
@@ -115,7 +115,7 @@ abstract class PactCanIDeployTask extends PactCanIDeployBaseTask {
       String latestProp = latestProp.get()
       if (latestProp == 'true') {
         latest = new Latest.UseLatest(true)
-      } else if (latestProp == 'false') {
+      } else if (latestProp == 'false' || latestProp.empty) {
         latest = new Latest.UseLatest(false)
       } else {
         latest = new Latest.UseLatestTag(latestProp)

@@ -6,7 +6,9 @@ import au.com.dius.pact.core.pactbroker.Latest
 import au.com.dius.pact.core.pactbroker.PactBrokerClient
 import au.com.dius.pact.core.pactbroker.To
 import org.apache.maven.plugin.MojoExecutionException
+import spock.lang.Issue
 import spock.lang.Specification
+import spock.lang.Unroll
 
 class PactCanIDeployMojoSpec extends Specification {
 
@@ -52,7 +54,26 @@ class PactCanIDeployMojoSpec extends Specification {
 
     then:
     def ex = thrown(MojoExecutionException)
-    ex.message == 'The can-i-deploy task requires -DpacticipantVersion=... or -Dlatest=true'
+    ex.message == 'The can-i-deploy task requires -DpacticipantVersion=..., -Dlatest=true or -Dlatest=<TAG>'
+  }
+
+  @Unroll
+  def 'throws an exception if pacticipantVersion is not provided and latest is "#latest"'() {
+    given:
+    mojo.pacticipantVersion = null
+    mojo.latest = latest
+    mojo.brokerClient = Mock(PactBrokerClient)
+
+    when:
+    mojo.execute()
+
+    then:
+    0 * mojo.brokerClient.canIDeploy(*_)
+    def ex = thrown(MojoExecutionException)
+    ex.message == 'The can-i-deploy task requires -DpacticipantVersion=..., -Dlatest=true or -Dlatest=<TAG>'
+
+    where:
+    latest << ['false', '']
   }
 
   def 'pacticipantVersion can be missing if latest is provided'() {
@@ -68,6 +89,22 @@ class PactCanIDeployMojoSpec extends Specification {
 
     then:
     notThrown(MojoExecutionException)
+  }
+
+  @Issue('#1512')
+  def 'pacticipantVersion can be missing if latest is a tag'() {
+    given:
+    mojo.pacticipantVersion = null
+    mojo.latest = 'prod'
+    mojo.brokerClient = Mock(PactBrokerClient)
+
+    when:
+    mojo.execute()
+
+    then:
+    notThrown(MojoExecutionException)
+    1 * mojo.brokerClient.canIDeploy('test', '', new Latest.UseLatestTag('prod'), new To('', ''), _) >>
+      new CanIDeployResult(true, '', '', null, null)
   }
 
   def 'calls the pact broker client'() {

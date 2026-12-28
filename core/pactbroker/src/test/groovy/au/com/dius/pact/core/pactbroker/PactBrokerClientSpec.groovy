@@ -723,11 +723,11 @@ class PactBrokerClientSpec extends Specification {
     pacticipant  | pacticipantVersion | latest                             | to                           | ignore                                                              || result
     'Test'       | ''                 | new Latest.UseLatest(true)         | null                         | []                                                                  || 'q[][pacticipant]=Test&latestby=cvp&q[][latest]=true&latest=true'
     'Test'       | '100'              | new Latest.UseLatest(false)        | null                         | []                                                                  || 'q[][pacticipant]=Test&latestby=cvp&q[][version]=100&latest=true'
-    'Test'       | ''                 | new Latest.UseLatestTag('tst')     | null                         | []                                                                  || 'q[][pacticipant]=Test&latestby=cvp&q[][tag]=tst&latest=true'
+    'Test'       | ''                 | new Latest.UseLatestTag('tst')     | null                         | []                                                                  || 'q[][pacticipant]=Test&latestby=cvp&q[][latest]=true&q[][tag]=tst&latest=true'
     'Test'       | ''                 | new Latest.UseLatest(true)         | new To('tst')                | []                                                                  || 'q[][pacticipant]=Test&latestby=cvp&q[][latest]=true&latest=true&tag=tst'
     'Test 1 2 3' | ''                 | new Latest.UseLatest(true)         | null                         | []                                                                  || 'q[][pacticipant]=Test+1+2+3&latestby=cvp&q[][latest]=true&latest=true'
     'Test'       | '1 0 0'            | new Latest.UseLatest(false)        | null                         | []                                                                  || 'q[][pacticipant]=Test&latestby=cvp&q[][version]=1+0+0&latest=true'
-    'Test'       | ''                 | new Latest.UseLatestTag('tst 3/4') | null                         | []                                                                  || 'q[][pacticipant]=Test&latestby=cvp&q[][tag]=tst+3%2F4&latest=true'
+    'Test'       | ''                 | new Latest.UseLatestTag('tst 3/4') | null                         | []                                                                  || 'q[][pacticipant]=Test&latestby=cvp&q[][latest]=true&q[][tag]=tst+3%2F4&latest=true'
     'Test'       | ''                 | new Latest.UseLatest(true)         | new To('tst 3/4')            | []                                                                  || 'q[][pacticipant]=Test&latestby=cvp&q[][latest]=true&latest=true&tag=tst+3%2F4'
     'Test'       | ''                 | new Latest.UseLatest(true)         | null                         | [new IgnoreSelector('bob', null)]                                   || 'q[][pacticipant]=Test&latestby=cvp&q[][latest]=true&latest=true&ignore[][pacticipant]=bob'
     'Test'       | ''                 | new Latest.UseLatest(true)         | null                         | [new IgnoreSelector('bob', '100')]                                  || 'q[][pacticipant]=Test&latestby=cvp&q[][latest]=true&latest=true&ignore[][pacticipant]=bob&ignore[][version]=100'
@@ -760,6 +760,13 @@ class PactBrokerClientSpec extends Specification {
     expect:
     PactBrokerClient.internalBuildMatrixQuery('test', '0.0.1+4a2a964',
       new Latest.UseLatest(false), null, []) == 'q[][pacticipant]=test&latestby=cvp&q[][version]=0.0.1%2B4a2a964&latest=true'
+  }
+
+  @Issue('#1512')
+  def 'can-i-deploy - matrix query - supports a tag for both the pacticipant and the target'() {
+    expect:
+    PactBrokerClient.internalBuildMatrixQuery('test', '', new Latest.UseLatestTag('dev'), new To('prod'), []) ==
+      'q[][pacticipant]=test&latestby=cvp&q[][latest]=true&q[][tag]=dev&latest=true&tag=prod'
   }
 
   def 'publishing pact with new publish endpoint'() {

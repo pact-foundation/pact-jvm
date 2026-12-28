@@ -7,7 +7,9 @@ import au.com.dius.pact.core.pactbroker.To
 import org.gradle.api.GradleScriptException
 import org.gradle.api.Project
 import org.gradle.testfixtures.ProjectBuilder
+import spock.lang.Issue
 import spock.lang.Specification
+import spock.lang.Unroll
 
 @SuppressWarnings('LineLength')
 class PactCanIDeployTaskSpec extends Specification {
@@ -61,7 +63,33 @@ class PactCanIDeployTaskSpec extends Specification {
 
     then:
     def ex = thrown(GradleScriptException)
-    ex.message == 'The CanIDeploy task requires -PpacticipantVersion=... or -Platest=true'
+    ex.message == 'The CanIDeploy task requires -PpacticipantVersion=..., -Platest=true or -Platest=<TAG>'
+  }
+
+  @Unroll
+  def 'raises an exception if pacticipantVersion is not provided and latest is "#latest"'() {
+    given:
+    project.pact {
+      broker {
+        pactBrokerUrl = 'pactBrokerUrl'
+      }
+    }
+    project.ext.pacticipant = 'pacticipant'
+    project.ext.latest = latest
+    project.evaluate()
+
+    project.tasks.canIDeploy.brokerClient = Mock(PactBrokerClient)
+
+    when:
+    project.tasks.canIDeploy.canIDeploy()
+
+    then:
+    0 * project.tasks.canIDeploy.brokerClient.canIDeploy(*_)
+    def ex = thrown(GradleScriptException)
+    ex.message == 'The CanIDeploy task requires -PpacticipantVersion=..., -Platest=true or -Platest=<TAG>'
+
+    where:
+    latest << ['false', '']
   }
 
   def 'pacticipantVersion can be missing if latest is provided'() {
@@ -84,6 +112,29 @@ class PactCanIDeployTaskSpec extends Specification {
 
     then:
     notThrown(GradleScriptException)
+  }
+
+  @Issue('#1512')
+  def 'pacticipantVersion can be missing if latest is a tag'() {
+    given:
+    project.pact {
+      broker {
+        pactBrokerUrl = 'pactBrokerUrl'
+      }
+    }
+    project.ext.pacticipant = 'pacticipant'
+    project.ext.latest = 'prod'
+    project.evaluate()
+
+    project.tasks.canIDeploy.brokerClient = Mock(PactBrokerClient)
+
+    when:
+    project.tasks.canIDeploy.canIDeploy()
+
+    then:
+    notThrown(GradleScriptException)
+    1 * project.tasks.canIDeploy.brokerClient.canIDeploy('pacticipant', '',
+      new Latest.UseLatestTag('prod'), new To(), _) >> new CanIDeployResult(true, '', '', null, null)
   }
 
   def 'calls the pact broker client'() {

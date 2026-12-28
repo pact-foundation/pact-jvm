@@ -1143,7 +1143,8 @@ Then any pending pacts will not cause a build failure.
 
 There is a `canIDeploy` Gradle task that you can use to preform a deployment safety check. This task requires two
 parameters: `pacticipant` and either `pacticipantVersion` or `latest=true`. It will use the configuration from the 
-`broker` section of your Gradle build. 
+`broker` section of your Gradle build. To check the latest version with a tag, set `latest` to the tag (for example
+`latest=prod`).
 
 **NOTE:** It is recommended to use the [Pact CLI](https://docs.pact.io/implementation_guides/cli) to execute the 
 Can I Deploy check, as it will always be up to date with features in the Pact broker.
