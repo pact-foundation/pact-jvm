@@ -107,12 +107,12 @@ object DateExpression {
   }
 
   private fun adjustMonthDownTo(date: OffsetDateTime, month: Month): OffsetDateTime {
-    val d = date.minusMonths(1).withDayOfMonth(1)
+    val d = date.withDayOfMonth(1)
     return adjustDownTo(d, OffsetDateTime::minusMonths) { it.month == month }
   }
 
   private fun adjustMonthUpTo(date: OffsetDateTime, month: Month): OffsetDateTime {
-    val d = date.plusMonths(1).withDayOfMonth(1)
+    val d = date.withDayOfMonth(1)
     return adjustUpTo(d, OffsetDateTime::plusMonths) { it.month == month }
   }
 
@@ -133,7 +133,8 @@ object DateExpression {
     stopCondition: (OffsetDateTime) -> Boolean,
     adjuster: (OffsetDateTime, Long) -> OffsetDateTime
   ): OffsetDateTime {
-    var result = date
+    // the date being adjusted never matches: 'next monday' on a Monday is the Monday of the following week
+    var result = adjuster(date, 1)
     while (!stopCondition(result)) {
       result = adjuster(result, 1)
     }
