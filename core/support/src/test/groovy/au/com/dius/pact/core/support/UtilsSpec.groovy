@@ -117,6 +117,12 @@ class UtilsSpec extends Specification {
     '2kb'      || new Result.Ok(2048)
     '2KB'      || new Result.Ok(2048)
     '2mb'      || new Result.Ok(2048 * 1024)
+    '1gb'      || new Result.Ok(1024 * 1024 * 1024)
+    '2gb'      || new Result.Ok(Integer.MAX_VALUE)
+    '3gb'      || new Result.Ok(Integer.MAX_VALUE)
+    '2tb'      || new Result.Ok(Integer.MAX_VALUE)
+    '9999999999kb' || new Result.Ok(Integer.MAX_VALUE)
+    '99999999999999999999kb' || new Result.Err("'99999999999999999999kb' is not a valid data size")
   }
 
   @Unroll
