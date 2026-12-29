@@ -1190,7 +1190,10 @@ open class PactBrokerClient(
         } else {
           params.add("q[][version]" to escaper.escape(pacticipantVersion))
         }
-        is Latest.UseLatestTag -> params.add("q[][tag]" to escaper.escape(latest.latestTag))
+        is Latest.UseLatestTag -> {
+          params.add("q[][latest]" to "true")
+          params.add("q[][tag]" to escaper.escape(latest.latestTag))
+        }
       }
 
       if (to != null) {

@@ -55,8 +55,14 @@ open class PactCanIDeployMojo : PactBaseMojo() {
     }
 
     val latest = setupLatestParam()
-    if ((latest !is Latest.UseLatest || !latest.latest) && pacticipantVersion.isNullOrEmpty()) {
-      throw MojoExecutionException("The can-i-deploy task requires -DpacticipantVersion=... or -Dlatest=true", null)
+    val useLatest = latest !is Latest.UseLatest || latest.latest
+    if (!useLatest && pacticipantVersion.isNullOrEmpty()) {
+      throw MojoExecutionException("The can-i-deploy task requires -DpacticipantVersion=..., -Dlatest=true or " +
+        "-Dlatest=<TAG>", null)
+    }
+    if (useLatest && !pacticipantVersion.isNullOrEmpty()) {
+      throw MojoExecutionException("The can-i-deploy task does not accept -DpacticipantVersion=... together with " +
+        "-Dlatest=true or -Dlatest=<TAG>", null)
     }
 
     val to = To(toTag, toEnvironment, toMainBranch)
