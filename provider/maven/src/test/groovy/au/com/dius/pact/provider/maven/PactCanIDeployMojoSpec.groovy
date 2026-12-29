@@ -76,6 +76,43 @@ class PactCanIDeployMojoSpec extends Specification {
     latest << ['false', '']
   }
 
+  @Unroll
+  def 'throws an exception if pacticipantVersion is provided together with latest=#latest'() {
+    given:
+    mojo.latest = latest
+    mojo.brokerClient = Mock(PactBrokerClient)
+
+    when:
+    mojo.execute()
+
+    then:
+    0 * mojo.brokerClient.canIDeploy(*_)
+    def ex = thrown(MojoExecutionException)
+    ex.message == 'The can-i-deploy task does not accept -DpacticipantVersion=... together with -Dlatest=true or ' +
+      '-Dlatest=<TAG>'
+
+    where:
+    latest << ['true', 'prod']
+  }
+
+  @Unroll
+  def 'pacticipantVersion can be provided if latest is "#latest"'() {
+    given:
+    mojo.latest = latest
+    mojo.brokerClient = Mock(PactBrokerClient)
+
+    when:
+    mojo.execute()
+
+    then:
+    notThrown(MojoExecutionException)
+    1 * mojo.brokerClient.canIDeploy('test', '1234', new Latest.UseLatest(false), new To('', ''), _) >>
+      new CanIDeployResult(true, '', '', null, null)
+
+    where:
+    latest << ['false', '']
+  }
+
   def 'pacticipantVersion can be missing if latest is provided'() {
     given:
     mojo.pacticipantVersion = null
@@ -122,6 +159,7 @@ class PactCanIDeployMojoSpec extends Specification {
 
   def 'passes optional parameters to the pact broker client'() {
     given:
+    mojo.pacticipantVersion = null
     mojo.latest = 'true'
     mojo.toTag = 'prod'
     mojo.brokerClient = Mock(PactBrokerClient)
@@ -131,12 +169,13 @@ class PactCanIDeployMojoSpec extends Specification {
 
     then:
     notThrown(MojoExecutionException)
-    1 * mojo.brokerClient.canIDeploy('test', '1234',
+    1 * mojo.brokerClient.canIDeploy('test', '',
       new Latest.UseLatest(true), new To('prod', ''), _) >> new CanIDeployResult(true, '', '', null, null)
   }
 
   def 'passes toEnvironment parameter to the pact broker client'() {
     given:
+    mojo.pacticipantVersion = null
     mojo.latest = 'true'
     mojo.toEnvironment = 'prod'
     mojo.brokerClient = Mock(PactBrokerClient)
@@ -146,12 +185,13 @@ class PactCanIDeployMojoSpec extends Specification {
 
     then:
     notThrown(MojoExecutionException)
-    1 * mojo.brokerClient.canIDeploy('test', '1234',
+    1 * mojo.brokerClient.canIDeploy('test', '',
       new Latest.UseLatest(true), new To('', 'prod'), _) >> new CanIDeployResult(true, '', '', null, null)
   }
 
   def 'passes toMainBranch parameter to the pact broker client'() {
     given:
+    mojo.pacticipantVersion = null
     mojo.latest = 'true'
     mojo.toMainBranch = true
     mojo.brokerClient = Mock(PactBrokerClient)
@@ -161,13 +201,14 @@ class PactCanIDeployMojoSpec extends Specification {
 
     then:
     notThrown(MojoExecutionException)
-    1 * mojo.brokerClient.canIDeploy('test', '1234',
+    1 * mojo.brokerClient.canIDeploy('test', '',
             new Latest.UseLatest(true), new To('', '', true), _) >> new CanIDeployResult(true, '', '', null, null)
   }
 
   def 'passes ignore parameters to the pact broker client'() {
     given:
     IgnoreSelector[] selectors = [new IgnoreSelector('bob')] as IgnoreSelector[]
+    mojo.pacticipantVersion = null
     mojo.latest = 'true'
     mojo.ignore = selectors
     mojo.brokerClient = Mock(PactBrokerClient)
@@ -177,13 +218,14 @@ class PactCanIDeployMojoSpec extends Specification {
 
     then:
     notThrown(MojoExecutionException)
-    1 * mojo.brokerClient.canIDeploy('test', '1234',
+    1 * mojo.brokerClient.canIDeploy('test', '',
       new Latest.UseLatest(true), new To('', ''), selectors) >> new CanIDeployResult(true, '', '', null, null)
   }
 
   def 'prints verification results url when pact broker client returns one'() {
     given:
     IgnoreSelector[] selectors = [new IgnoreSelector('bob')] as IgnoreSelector[]
+    mojo.pacticipantVersion = null
     mojo.latest = 'true'
     mojo.ignore = selectors
     mojo.brokerClient = Mock(PactBrokerClient)
@@ -194,7 +236,7 @@ class PactCanIDeployMojoSpec extends Specification {
 
     then:
     notThrown(MojoExecutionException)
-    1 * mojo.brokerClient.canIDeploy('test', '1234',
+    1 * mojo.brokerClient.canIDeploy('test', '',
       new Latest.UseLatest(true), to, selectors) >> new CanIDeployResult(true, '', '', null, 'verificationResultUrl')
   }
 

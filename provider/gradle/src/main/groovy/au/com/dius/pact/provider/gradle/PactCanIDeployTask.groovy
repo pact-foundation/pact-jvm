@@ -70,12 +70,17 @@ abstract class PactCanIDeployTask extends PactCanIDeployBaseTask {
       throw new GradleScriptException('The CanIDeploy task requires -Ppacticipant=...', null)
     }
     String pacticipant = pacticipant.get()
+    String pacticipantVersion = pacticipantVersion.orElse('').get()
     Latest latest = setupLatestParam()
-    if (latest instanceof Latest.UseLatest && !latest.latest && !pacticipantVersion.present) {
+    boolean useLatest = latest instanceof Latest.UseLatestTag || latest.latest
+    if (!useLatest && pacticipantVersion.empty) {
       throw new GradleScriptException('The CanIDeploy task requires -PpacticipantVersion=..., -Platest=true or ' +
         '-Platest=<TAG>', null)
     }
-    String pacticipantVersion = pacticipantVersion.orElse('').get()
+    if (useLatest && !pacticipantVersion.empty) {
+      throw new GradleScriptException('The CanIDeploy task does not accept -PpacticipantVersion=... together with ' +
+        '-Platest=true or -Platest=<TAG>', null)
+    }
     String toTag = null
     if (toProp.present) {
       toTag = toProp.get()

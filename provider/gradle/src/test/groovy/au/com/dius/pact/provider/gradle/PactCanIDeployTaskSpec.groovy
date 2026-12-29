@@ -92,6 +92,90 @@ class PactCanIDeployTaskSpec extends Specification {
     latest << ['false', '']
   }
 
+  @Unroll
+  def 'raises an exception if pacticipantVersion is empty and latest is #latest'() {
+    given:
+    project.pact {
+      broker {
+        pactBrokerUrl = 'pactBrokerUrl'
+      }
+    }
+    project.ext.pacticipant = 'pacticipant'
+    project.ext.pacticipantVersion = ''
+    if (latest != null) {
+      project.ext.latest = latest
+    }
+    project.evaluate()
+
+    project.tasks.canIDeploy.brokerClient = Mock(PactBrokerClient)
+
+    when:
+    project.tasks.canIDeploy.canIDeploy()
+
+    then:
+    0 * project.tasks.canIDeploy.brokerClient.canIDeploy(*_)
+    def ex = thrown(GradleScriptException)
+    ex.message == 'The CanIDeploy task requires -PpacticipantVersion=..., -Platest=true or -Platest=<TAG>'
+
+    where:
+    latest << [null, 'false', '']
+  }
+
+  @Unroll
+  def 'raises an exception if pacticipantVersion is provided together with latest=#latest'() {
+    given:
+    project.pact {
+      broker {
+        pactBrokerUrl = 'pactBrokerUrl'
+      }
+    }
+    project.ext.pacticipant = 'pacticipant'
+    project.ext.pacticipantVersion = '1.0.0'
+    project.ext.latest = latest
+    project.evaluate()
+
+    project.tasks.canIDeploy.brokerClient = Mock(PactBrokerClient)
+
+    when:
+    project.tasks.canIDeploy.canIDeploy()
+
+    then:
+    0 * project.tasks.canIDeploy.brokerClient.canIDeploy(*_)
+    def ex = thrown(GradleScriptException)
+    ex.message == 'The CanIDeploy task does not accept -PpacticipantVersion=... together with -Platest=true or ' +
+      '-Platest=<TAG>'
+
+    where:
+    latest << ['true', 'prod']
+  }
+
+  @Unroll
+  def 'pacticipantVersion can be provided if latest is "#latest"'() {
+    given:
+    project.pact {
+      broker {
+        pactBrokerUrl = 'pactBrokerUrl'
+      }
+    }
+    project.ext.pacticipant = 'pacticipant'
+    project.ext.pacticipantVersion = '1.0.0'
+    project.ext.latest = latest
+    project.evaluate()
+
+    project.tasks.canIDeploy.brokerClient = Mock(PactBrokerClient)
+
+    when:
+    project.tasks.canIDeploy.canIDeploy()
+
+    then:
+    notThrown(GradleScriptException)
+    1 * project.tasks.canIDeploy.brokerClient.canIDeploy('pacticipant', '1.0.0',
+      new Latest.UseLatest(false), new To(), _) >> new CanIDeployResult(true, '', '', null, null)
+
+    where:
+    latest << ['false', '']
+  }
+
   def 'pacticipantVersion can be missing if latest is provided'() {
     given:
     project.pact {
@@ -167,7 +251,6 @@ class PactCanIDeployTaskSpec extends Specification {
       }
     }
     project.ext.pacticipant = 'pacticipant'
-    project.ext.pacticipantVersion = '1.0.0'
     project.ext.latest = 'true'
     project.ext.toTag = 'prod'
     project.evaluate()
@@ -179,7 +262,7 @@ class PactCanIDeployTaskSpec extends Specification {
 
     then:
     notThrown(GradleScriptException)
-    1 * project.tasks.canIDeploy.brokerClient.canIDeploy('pacticipant', '1.0.0',
+    1 * project.tasks.canIDeploy.brokerClient.canIDeploy('pacticipant', '',
             new Latest.UseLatest(true), new To('prod', null), _) >> new CanIDeployResult(true, '', '', null, 'verificationResultUrl')
   }
 
@@ -191,7 +274,6 @@ class PactCanIDeployTaskSpec extends Specification {
       }
     }
     project.ext.pacticipant = 'pacticipant'
-    project.ext.pacticipantVersion = '1.0.0'
     project.ext.latest = 'true'
     project.ext.toTag = 'prod'
     project.evaluate()
@@ -203,7 +285,7 @@ class PactCanIDeployTaskSpec extends Specification {
 
     then:
     notThrown(GradleScriptException)
-    1 * project.tasks.canIDeploy.brokerClient.canIDeploy('pacticipant', '1.0.0',
+    1 * project.tasks.canIDeploy.brokerClient.canIDeploy('pacticipant', '',
       new Latest.UseLatest(true), new To('prod'), _) >> new CanIDeployResult(true, '', '', null, null)
   }
 
@@ -215,7 +297,6 @@ class PactCanIDeployTaskSpec extends Specification {
       }
     }
     project.ext.pacticipant = 'pacticipant'
-    project.ext.pacticipantVersion = '1.0.0'
     project.ext.latest = 'true'
     project.ext.toEnvironment = 'prod'
     project.evaluate()
@@ -227,7 +308,7 @@ class PactCanIDeployTaskSpec extends Specification {
 
     then:
     notThrown(GradleScriptException)
-    1 * project.tasks.canIDeploy.brokerClient.canIDeploy('pacticipant', '1.0.0',
+    1 * project.tasks.canIDeploy.brokerClient.canIDeploy('pacticipant', '',
       new Latest.UseLatest(true), new To(null, 'prod'), _) >> new CanIDeployResult(true, '', '', null, null)
   }
 
@@ -239,7 +320,6 @@ class PactCanIDeployTaskSpec extends Specification {
       }
     }
     project.ext.pacticipant = 'pacticipant'
-    project.ext.pacticipantVersion = '1.0.0'
     project.ext.latest = 'true'
     project.ext.toMainBranch = true
     project.evaluate()
@@ -251,7 +331,7 @@ class PactCanIDeployTaskSpec extends Specification {
 
     then:
     notThrown(GradleScriptException)
-    1 * project.tasks.canIDeploy.brokerClient.canIDeploy('pacticipant', '1.0.0',
+    1 * project.tasks.canIDeploy.brokerClient.canIDeploy('pacticipant', '',
             new Latest.UseLatest(true), new To(null, null, true), _) >> new CanIDeployResult(true, '', '', null, null)
   }
 
