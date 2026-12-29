@@ -6,7 +6,6 @@ import java.io.IOException
 import java.net.ServerSocket
 import java.util.Locale
 import java.util.jar.JarInputStream
-import kotlin.math.pow
 import kotlin.reflect.full.cast
 import kotlin.reflect.full.declaredMemberProperties
 
@@ -183,8 +182,17 @@ object Utils {
     val matchResult = SIZE_REGEX.matchEntire(value.lowercase(Locale.getDefault()))
     return if (matchResult != null) {
       val unitPower = DATA_SIZES.indexOf(matchResult.groupValues[2])
-      if (unitPower >= 0) {
-        Result.Ok(Integer.parseInt(matchResult.groupValues[1]) * 1024.0.pow(unitPower).toInt())
+      val amount = matchResult.groupValues[1].toLongOrNull()
+      if (unitPower >= 0 && amount != null) {
+        // Cap at Int.MAX_VALUE instead of overflowing: sizes of 2gb and above
+        // used to wrap around to negative values. Callers compare the result
+        // against an Int length, so the cap preserves the intended meaning.
+        val multiplier = 1L shl (10 * unitPower)
+        if (amount > Int.MAX_VALUE / multiplier) {
+          Result.Ok(Int.MAX_VALUE)
+        } else {
+          Result.Ok((amount * multiplier).toInt())
+        }
       } else {
         Result.Err("'$value' is not a valid data size")
       }
