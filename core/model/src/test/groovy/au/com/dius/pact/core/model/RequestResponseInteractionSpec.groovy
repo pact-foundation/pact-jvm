@@ -120,6 +120,38 @@ class RequestResponseInteractionSpec extends Specification {
     [new ProviderState('state 1'), new ProviderState('state 2')] | 'state 1, state 2'
   }
 
+  @Unroll
+  def 'V2 query parameter name #name survives a round trip'() {
+    given:
+    request.query = [(name): values]
+
+    when:
+    def query = RequestResponseInteraction.requestToMap(request, PactSpecVersion.V2).query
+
+    then:
+    PactReaderKt.queryStringToMap(query, true) == [(name): values]
+
+    where:
+    name          | values
+    'filter[R&D]' | ['1']
+    'C++'         | ['1']
+    'a=b'         | ['1']
+    '50%'         | ['1']
+    'a b'         | ['1']
+    'größe'       | ['1']
+    'page'        | ['1']
+    'a+b'         | [null, '', '1']
+  }
+
+  def 'preserves literal brackets in V2 query names and the query map in V3'() {
+    given:
+    request.query = ['filter[]': ['1'], 'user[id]': ['2']]
+
+    expect:
+    RequestResponseInteraction.requestToMap(request, PactSpecVersion.V2).query == 'filter[]=1&user[id]=2'
+    RequestResponseInteraction.requestToMap(request, PactSpecVersion.V3).query == request.query
+  }
+
   @Issue('#1018')
   def 'correctly encodes the query parameters when V2 format'() {
     given:

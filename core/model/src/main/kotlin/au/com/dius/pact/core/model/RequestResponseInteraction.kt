@@ -143,9 +143,11 @@ open class RequestResponseInteraction @JvmOverloads constructor(
 
     private fun mapToQueryStr(query: Map<String, List<String?>>): String {
       return query.entries.joinToString("&") { (k, v) ->
+        // Brackets are common in parameter names. Keep them literal for compatibility with existing pacts.
+        val name = URLEncoder.encode(k, "UTF-8").replace("%5B", "[").replace("%5D", "]")
         v.joinToString("&") {
-          if (it != null) "$k=${URLEncoder.encode(it, "UTF-8")}"
-          else k
+          if (it != null) "$name=${URLEncoder.encode(it, "UTF-8")}"
+          else name
         }
       }
     }
