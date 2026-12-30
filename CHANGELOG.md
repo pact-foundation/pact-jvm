@@ -1,5 +1,19 @@
 To generate the log, run `git log --pretty='* %h - %s (%an, %ad)'  TAGNAME..HEAD` replacing TAGNAME and HEAD as appropriate.
 
+# 4.7.8 - Bugfix Release
+
+* dfa9cee7c - fix: stop Utils.sizeOf overflowing for gb/tb units (baimo, Wed Dec 30 07:31:22 2026 +0800)
+* 4c7661138 - fix: allow can-i-deploy to use the latest version with a tag #1512 (#1959) (Mohanad Yehia, Wed Dec 30 01:35:53 2026 +0200)
+* 777a3a865 - fix: next/last day of week date expressions returned the base date when it fell on that day (karma, Mon Dec 28 15:46:25 2026 +0700)
+* 1ebbe0c88 - fix: match JSON numbers with an exponent as numbers and decimals (Claniel, Fri Dec 25 04:23:20 2026 +0100)
+* f15409140 - fix: decompress request bodies with a deflate content encoding in the mock servers (Harjot Singh, Wed Dec 16 17:06:36 2026 +0530)
+* aecab001e - docs(consumer): document Gradle build cache configuration for pact outputs (Matt Van Horn, Tue Dec 15 19:22:23 2026 -0800)
+* 08d69222f - perf(core): cache parsed path expressions (sbarroso-RatedPower, Tue Dec 15 12:17:46 2026 +0000)
+* b39108d12 - docs(spring6): clarify Pact extension usage with @WebMvcTest (Matt Van Horn, Fri Dec 11 20:12:29 2026 -0800)
+* de0bce185 - feat: add LambdaDslObject.datetime with a LocalDateTime example #1864 (Vinicius Ribeiro, Fri Nov 20 05:45:54 2026 -0300)
+* cf10444d7 - fix: V4 message interactions with different provider state parameter values were merged into one (Johannes Heinemann, Thu Nov 12 16:34:16 2026 +0100)
+* 1928f2247 - bump version to 4.7.8 (Ronald Holshausen, Wed Nov 4 10:58:56 2026 +1100)
+
 # 4.7.7 - Bugfix Release
 
 * d75f391ee - fix: pass the pending flag through when verifying an interaction via a plugin #1949 (Ronald Holshausen, Wed Nov 4 09:56:01 2026 +1100)
