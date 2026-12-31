@@ -85,19 +85,22 @@ class PactVerificationStateChangeExtensionSpec extends Specification {
   }
 
   @Unroll
-  def 'throws an exception if it does not find a state change method for the provider state'() {
+  def 'suggests a copyable annotation if it does not find a state change method'() {
     given:
-    def state = new ProviderState('test state')
+    def state = new ProviderState(stateName)
 
     when:
     verificationExtension.invokeStateChangeMethods(testContext, pactContext, [state], StateChangeAction.SETUP)
 
     then:
-    thrown(MissingStateChangeMethod)
+    def error = thrown(MissingStateChangeMethod)
+    error.message.contains(suggestion)
 
     where:
-
-    testClass << [PactVerificationStateChangeExtensionSpec, TestClass]
+    stateName                  | suggestion
+    'test state'               | '@State("test state")'
+    'Some state "with quotes"' | '@State("Some state \\"with quotes\\"")'
+    'folder\\name'             | '@State("folder\\\\name")'
   }
 
   def 'invokes the state change method for the provider state'() {
