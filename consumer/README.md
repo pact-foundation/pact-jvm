@@ -12,6 +12,7 @@ Provides a DSL for use with Java to build consumer pacts.
 
 - [Dependency](#dependency)
 - [DSL Usage](#dsl-usage)
+  - [Building JSON bodies with LambdaDsl](#building-json-bodies-with-lambdadsl)
   - [Building JSON bodies with PactDslJsonBody DSL](#building-json-bodies-with-pactdsljsonbody-dsl)
     - [DSL Matching methods](#dsl-matching-methods)
     - [Ensuring all items in a list match an example](#ensuring-all-items-in-a-list-match-an-example)
@@ -118,6 +119,26 @@ You can define as many interactions as required. Each interaction starts with `u
 The test state setup with `given` is a mechanism to describe what the state of the provider should be in before the provider
 is verified. It is only recorded in the consumer tests and used by the provider verification tasks.
 
+### Building JSON bodies with LambdaDsl
+
+Use `LambdaDsl.newJsonBody` for a JSON object or `LambdaDsl.newJsonArray` for an array. Import `LambdaDsl` and
+`DslPart` from `au.com.dius.pact.consumer.dsl`.
+
+For example, this response must contain at least two users, each with a numeric `id` and a string `name`:
+
+```java block28
+DslPart body = LambdaDsl.newJsonBody(root -> {
+    root.minArrayLike("users", 2, user -> {
+        user.id();
+        user.stringType("name");
+    });
+}).build();
+```
+
+The inner lambda describes one user. `minArrayLike` closes the object and array for you. Pass the result of
+`build()` to the request or response with `.body(body)`. See [A Lambda DSL for Pact](#a-lambda-dsl-for-pact)
+for more examples.
+
 ### Building JSON bodies with PactDslJsonBody DSL
 
 The body method of the ConsumerPactBuilder can accept a PactDslJsonBody, which can construct a JSON body as well as
@@ -180,7 +201,7 @@ has a minimum or maximum size and that each item in the list matches a given exa
 | `maxArrayLike` | Ensure that each item in the list matches the provided example and the list is no bigger than the provided max |
 | `minArrayLike` | Ensure that each item in the list matches the provided example and the list is no smaller than the provided min |
 
-For example:
+Here is the [same list of users](#building-json-bodies-with-lambdadsl) built with `PactDslJsonBody`:
 
 ```java block04
     DslPart body = new PactDslJsonBody()
@@ -191,7 +212,7 @@ For example:
         .closeArray();
 ```
 
-This will ensure that the users list is never empty and that each user has an identifier that is a number and a name that is a string.
+Here, `closeObject()` finishes the user and `closeArray()` finishes the list.
 
 #### Ignoring the list order (V4 specification)
 
