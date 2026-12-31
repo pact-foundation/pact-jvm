@@ -20,6 +20,7 @@ import au.com.dius.pact.provider.TestResultAccumulator
 import au.com.dius.pact.provider.VerificationReporter
 import au.com.dius.pact.provider.VerificationResult
 import au.com.dius.pact.provider.junit.target.HttpTarget
+import au.com.dius.pact.provider.junitsupport.MissingStateChangeMethod
 import au.com.dius.pact.provider.junitsupport.State
 import au.com.dius.pact.provider.junitsupport.target.Target
 import au.com.dius.pact.provider.junitsupport.target.TestTarget
@@ -30,6 +31,7 @@ import org.junit.runner.notification.RunNotifier
 import org.junit.runners.model.Statement
 import org.junit.runners.model.TestClass
 import spock.lang.Specification
+import spock.lang.Unroll
 import spock.util.environment.RestoreSystemProperties
 
 import java.util.function.BiConsumer
@@ -471,6 +473,29 @@ class InteractionRunnerSpec extends Specification {
     Map<String, Object> state1() {
       [a: 100, b: '200']
     }
+  }
+
+  @Unroll
+  def 'withStateChanges suggests a copyable annotation for a missing state'() {
+    given:
+    def interaction = new RequestResponseInteraction('Interaction 1', [new ProviderState(stateName)])
+    def pact = new RequestResponsePact(new Provider(), new Consumer(), [interaction])
+    def runner = new InteractionRunner(clazz2, pact, UnknownPactSource.INSTANCE)
+    def instance = new InteractionRunnerTestClass2()
+    def statement = [evaluate: { }] as Statement
+
+    when:
+    runner.withStateChanges(interaction, instance, statement, instance.target).evaluate()
+
+    then:
+    def error = thrown(MissingStateChangeMethod)
+    error.message.contains(suggestion)
+
+    where:
+    stateName                  | suggestion
+    'test state'               | '@State("test state")'
+    'Some state "with quotes"' | '@State("Some state \\"with quotes\\"")'
+    'folder\\name'             | '@State("folder\\\\name")'
   }
 
   def 'withStateChanges copies any returned values to the test context'() {

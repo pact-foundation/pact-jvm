@@ -7,6 +7,7 @@ import au.com.dius.pact.core.model.Interaction
 import au.com.dius.pact.core.model.Pact
 import au.com.dius.pact.core.model.PactSource
 import au.com.dius.pact.core.model.ProviderState
+import au.com.dius.pact.core.support.Json
 import au.com.dius.pact.core.support.MetricEvent
 import au.com.dius.pact.core.support.Metrics
 import au.com.dius.pact.core.support.Result
@@ -314,7 +315,7 @@ open class InteractionRunner(
             Fail(
               MissingStateChangeMethod(
                 "MissingStateChangeMethod: Did not find a test class method annotated " +
-                  "with @State(\"${state.name}\") " +
+                  "with @State(\"${Json.escape(state.name.toString())}\") " +
                   "for Interaction (\"${interaction.description}\") " +
                   "and Consumer ${pact.consumer.name}"
               )
@@ -409,7 +410,7 @@ class MissingStateChangeMethodStatement(
 ) : Statement() {
   override fun evaluate() {
     logger.warn { "MissingStateChangeMethod: Did not find a test class method annotated " +
-      "with @State(\"${state.name}\") " +
+      "with @State(\"${Json.escape(state.name.toString())}\") " +
       "for Interaction (\"${interaction.description}\") " +
       "and Consumer $consumerName" }
   }

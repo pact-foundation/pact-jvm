@@ -3,6 +3,7 @@ package au.com.dius.pact.provider.junit5
 import au.com.dius.pact.core.model.BrokerUrlSource
 import au.com.dius.pact.core.model.Interaction
 import au.com.dius.pact.core.model.ProviderState
+import au.com.dius.pact.core.support.Json
 import au.com.dius.pact.core.support.Result
 import au.com.dius.pact.core.support.isNotEmpty
 import au.com.dius.pact.provider.ProviderUtils
@@ -95,7 +96,7 @@ class PactVerificationStateChangeExtension(
       val stateChangeMethods = findStateChangeMethods(context.requiredTestInstance,
         testContext.stateChangeHandlers, state)
       if (stateChangeMethods.isEmpty()) {
-        val message = "Did not find a test class method annotated with @State(\"${state.name}\") \n" +
+        val message = "Did not find a test class method annotated with @State(\"${Json.escape(state.name.toString())}\") \n" +
           "for Interaction \"${testContext.interaction.description}\" \n" +
           "with Consumer \"${testContext.consumer.name}\""
         if (ignoreMissingStateChangeMethod(context.requiredTestClass)) {
