@@ -12,7 +12,7 @@ class README_kotlin_block13_Test {
 
     @Test
     fun block() {
-        // @DOCTEST-BEGIN README.md:kotlin:13
+        // @DOCTEST-BEGIN README.md:kotlin:block13
         val pact = PactBuilder("Some Consumer", "Some Provider")
           .expectsToReceiveHttpInteraction("create user") { http ->
             http

@@ -14,7 +14,7 @@ class README_kotlin_block15_Test {
 
     @Test
     fun block() {
-        // @DOCTEST-BEGIN README.md:kotlin:15
+        // @DOCTEST-BEGIN README.md:kotlin:block15
         SynchronousMessagePactBuilder(Consumer("Some Consumer"), Provider("Some Provider"))
           .expectsToReceive("create user request")
           .reference("openapi", "operationId", "createUser")

@@ -14,7 +14,7 @@ class README_kotlin_block27_Test {
 
     @Test
     fun block() {
-        // @DOCTEST-BEGIN README.md:kotlin:27
+        // @DOCTEST-BEGIN README.md:kotlin:block27
         newJsonArray {
             newArray {
               stringValue("a1")
