@@ -1,5 +1,10 @@
 package au.com.dius.pact.consumer.xml
 
+import au.com.dius.pact.consumer.ConsumerPactBuilder
+import au.com.dius.pact.core.matchers.BodyMismatch
+import au.com.dius.pact.core.matchers.ResponseMatching
+import au.com.dius.pact.core.model.OptionalBody
+import au.com.dius.pact.core.model.Response
 import au.com.dius.pact.core.model.generators.Category
 import groovy.xml.XmlSlurper
 import spock.lang.Specification
@@ -99,6 +104,46 @@ class PactXmlBuilderSpec extends Specification {
       "\$.ns:projects.project['@id']",
       "\$.ns:projects.project.tasks.task['@id']"
     ] as Set
+  }
+
+  def 'eachLike checks the children of every property while allowing different text and order'() {
+    given:
+    def xml = new PactXmlBuilder('properties').build { root ->
+      root.eachLike('property', 1, [:]) { property ->
+        property.appendElement('type', string('fixed'))
+        property.appendElement('id', string('0'))
+        property.appendElement('name', string('itemName'))
+        property.appendElement('displayname', string('Name'))
+      }
+    }
+    def pact = ConsumerPactBuilder.consumer('catalogue').hasPactWith('properties')
+      .uponReceiving('a list of properties').path('/properties')
+      .willRespondWith().body(xml).toPact()
+    def interaction = pact.interactions.first()
+    def amount = '''<property>
+      <name>Amount</name><id>53</id><displayname>Dispense</displayname><type>custom</type>
+    </property>'''
+    def refills = '''<property>
+      <type>custom</type><id>48</id><name>Refills</name><displayname>Refills</displayname>
+    </property>'''
+    def mismatches = { String properties ->
+      def body = OptionalBody.body('<properties>' + properties + '</properties>')
+      def actual = new Response(200, interaction.response.headers, body)
+      ResponseMatching.responseMismatches(pact, interaction, actual)
+    }
+
+    expect:
+    interaction.response.matchingRules.rulesForCategory('body').matchingRules.keySet() == [
+      '$.properties.property',
+      '$.properties.property.type.#text',
+      '$.properties.property.id.#text',
+      '$.properties.property.name.#text',
+      '$.properties.property.displayname.#text'
+    ] as Set
+    mismatches(amount + refills).empty
+    mismatches(refills + amount).empty
+    mismatches(amount + refills.replace('<id>48</id>', '<id/>')).empty
+    mismatches(amount + refills.replace('<id>48</id>', '')).any { it instanceof BodyMismatch }
   }
 
   @Unroll
