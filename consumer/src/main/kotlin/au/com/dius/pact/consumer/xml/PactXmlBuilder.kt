@@ -30,6 +30,34 @@ private fun matcherKey(path: List<String>, vararg key: String): String {
   }
 }
 
+/**
+ * Builds an XML example and its matching rules. Pass the builder to `body(xml)` to include both in the pact.
+ *
+ * This Groovy example matches repeated `<property>` elements under a `<properties>` root without a namespace.
+ *
+ * ```groovy
+ * import au.com.dius.pact.consumer.xml.PactXmlBuilder
+ * import static au.com.dius.pact.consumer.dsl.Matchers.string
+ *
+ * def xml = new PactXmlBuilder('properties').build { root ->
+ *   root.eachLike('property', 1, [:]) { property ->
+ *     property.appendElement('type', string('fixed'))
+ *     property.appendElement('id', string('0'))
+ *     property.appendElement('name', string('itemName'))
+ *     property.appendElement('displayname', string('Name'))
+ *   }
+ * }
+ * ```
+ *
+ * The `1` in [XmlNode.eachLike] sets the number of examples in the mock response. The provider can return
+ * multiple properties in any order. Each must contain all four child elements, which can also be reordered.
+ *
+ * `string('0')` matches the text of `<id>` by type. The generated path `$.properties.property.id.#text`
+ * refers to that text. An empty `<id/>` matches, but a missing `<id>` fails verification.
+ *
+ * The response headers are checked separately. If the expected `Content-Type` includes a charset, the
+ * provider must return it too.
+ */
 class PactXmlBuilder @JvmOverloads constructor (
   var rootName: String,
   var rootNameSpace: String? = null,
