@@ -60,13 +60,14 @@ open class ExpressionParser(
       if (position > 0) {
         joiner.add(buffer.substring(0, position))
       }
-      val endPosition = buffer.indexOf(endExpression, position)
+      val expressionPosition = position + startExpression.length
+      val endPosition = buffer.indexOf(endExpression, expressionPosition)
       if (endPosition < 0) {
         throw RuntimeException("Missing closing value in expression string \"$value\"")
       }
       var expression = ""
-      if (endPosition - position > 2) {
-        expression = valueResolver.resolveValue(buffer.substring(position + 2, endPosition)) ?: ""
+      if (endPosition > expressionPosition) {
+        expression = valueResolver.resolveValue(buffer.substring(expressionPosition, endPosition)) ?: ""
       }
       joiner.add(expression)
       buffer = buffer.substring(endPosition + endExpression.length)
