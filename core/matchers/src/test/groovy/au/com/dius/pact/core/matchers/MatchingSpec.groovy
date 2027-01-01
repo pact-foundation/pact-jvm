@@ -91,6 +91,32 @@ class MatchingSpec extends Specification {
     'text/.*'                     | false
   }
 
+  def 'Header Matching - without a matcher, compares all the values when the actual value was split'() {
+    given:
+    def expected = new Request('', '', [:], [(header): expectedValues])
+    def actual = new Request('', '', [:], [(header): actualValues])
+
+    expect:
+    Matching.matchHeaders(expected, actual, headerContext)[0].result.empty == matches
+
+    where:
+    header     | expectedValues                         | actualValues                             | matches
+    'X-Custom' | ['a, b']                               | ['a', 'b']                               | true
+    'X-Custom' | ['a,b']                                | ['a', 'b']                               | true
+    'X-Custom' | ['a , b']                              | ['a', 'b']                               | true
+    'X-Custom' | ['a, b, c']                            | ['a, b', 'c']                            | true
+    'X-Custom' | ['a, b', 'c']                          | ['a', 'b', 'c']                          | true
+    'X-Custom' | ['a', 'b']                             | ['a', 'b']                               | true
+    'X-Custom' | ['a, b']                               | ['a', 'c']                               | false
+    'X-Custom' | ['a, b']                               | ['b', 'a']                               | false
+    'X-Custom' | ['a, b']                               | ['a', 'b', 'c']                          | false
+    'X-Custom' | ['a, b, c']                            | ['a', 'b']                               | false
+    'X-Custom' | ['a']                                  | ['a', 'b']                               | false
+    'X-Custom' | ['{"a": "x ,y"}']                      | ['{"a": "x, y"}']                        | false
+    'Accept'   | ['application/json;q=0.5, text/plain'] | ['application/json;q=0.5', 'text/plain'] | true
+    'Accept'   | ['application/json']                   | ['application/json;q=0.5', 'text/plain'] | false
+  }
+
   def 'Metadata Matching - match empty'() {
     expect:
     Matching.compareMessageMetadata([:], [:], metadataContext).empty

@@ -2,6 +2,7 @@ package au.com.dius.pact.provider
 
 import au.com.dius.pact.core.matchers.MatchingContext
 import au.com.dius.pact.core.model.ContentType
+import au.com.dius.pact.core.model.DefaultPactReader
 import au.com.dius.pact.core.model.OptionalBody
 import au.com.dius.pact.core.model.Response
 import au.com.dius.pact.core.model.V4Interaction
@@ -13,6 +14,8 @@ import au.com.dius.pact.core.model.messaging.MessageInteraction
 import au.com.dius.pact.core.model.v4.MessageContents
 import au.com.dius.pact.core.support.Result
 import au.com.dius.pact.core.support.expressions.SystemPropertyResolver
+import groovy.json.JsonOutput
+import org.apache.hc.core5.http.message.BasicClassicHttpResponse
 import spock.lang.Issue
 import spock.lang.Specification
 import spock.lang.Unroll
@@ -76,6 +79,46 @@ class ResponseComparisonSpec extends Specification {
 
     expect:
     subject().headerMismatches.isEmpty()
+  }
+
+  def 'compares headers that were split on commas by the provider client - V#version #header: #expected'() {
+    given:
+    def pact = DefaultPactReader.INSTANCE.loadPact(JsonOutput.toJson([
+      consumer: [name: 'consumer'],
+      provider: [name: 'provider'],
+      interactions: [[
+        type: 'Synchronous/HTTP',
+        description: 'header with commas',
+        request: [method: 'GET', path: '/'],
+        response: [status: 200, headers: [(header): expected]]
+      ]],
+      metadata: [pactSpecification: [version: version]]
+    ]))
+    def httpResponse = new BasicClassicHttpResponse(200)
+    sent.each { httpResponse.addHeader(header, it) }
+    def actual = new ProviderClient(new ProviderInfo('provider'), new HttpClientFactory()).handleResponse(httpResponse)
+
+    when:
+    def result = ResponseComparison.Companion.newInstance().compareResponse(pact,
+      pact.interactions.first().asSynchronousRequestResponse(), actual, [:])
+
+    then:
+    result.headerMismatches.isEmpty() == matches
+
+    where:
+    version | header               | expected                    | sent                          | matches
+    '3.0'   | 'X-Custom'           | 'a, b'                      | ['a, b']                      | true
+    '3.0'   | 'X-Custom'           | 'a,b'                       | ['a,b']                       | true
+    '3.0'   | 'X-Custom'           | 'a, b'                      | ['a', 'b']                    | true
+    '3.0'   | 'X-Custom'           | '{"a": [1,2], "b": 3}'      | ['{"a": [1,2], "b": 3}']      | true
+    '3.0'   | 'Permissions-Policy' | 'geolocation=(), camera=()' | ['geolocation=(), camera=()'] | true
+    '4.0'   | 'X-Custom'           | 'a, b'                      | ['a, b']                      | true
+    '4.0'   | 'X-Custom'           | ['a', 'b']                  | ['a, b']                      | true
+    '4.0'   | 'Vary'               | ['Accept, Origin']          | ['Accept, Origin']            | true
+    '3.0'   | 'X-Custom'           | 'a, b'                      | ['a, c']                      | false
+    '3.0'   | 'X-Custom'           | 'a, b'                      | ['a, b, c']                   | false
+    '3.0'   | 'X-Custom'           | 'a'                         | ['a, b']                      | false
+    '4.0'   | 'Vary'               | ['Accept, Origin']          | ['Accept, Cookie']            | false
   }
 
   def 'comparing bodies should fail with different content types'() {
