@@ -230,6 +230,7 @@ object Matching {
   /**
    * A matcher written against the whole value of a multi-value header (i.e. a regex for "a, b")
    * must still match after the actual value has been split into its values. See #1862.
+   * Without a matcher, an expected value with commas must still be equal to the split values.
    */
   private fun matchesWholeValue(
     key: String,
@@ -237,9 +238,12 @@ object Matching {
     actual: List<String>,
     context: MatchingContext
   ): Boolean {
-    return expected.size == 1 && actual.size > 1 &&
-      context.matcherDefined(listOf(key), lowerCaseComparator) &&
-      HeaderMatcher.compareHeader(key, expected[0], actual.joinToString(", "), context) == null
+    return if (context.matcherDefined(listOf(key), lowerCaseComparator)) {
+      expected.size == 1 && actual.size > 1 &&
+        HeaderMatcher.compareHeader(key, expected[0], actual.joinToString(", "), context) == null
+    } else {
+      HeaderMatcher.sameValuesWhenSplit(expected, actual)
+    }
   }
 
   @Suppress("UnusedPrivateMember")

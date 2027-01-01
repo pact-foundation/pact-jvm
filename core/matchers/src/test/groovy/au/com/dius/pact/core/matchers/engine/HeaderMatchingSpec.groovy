@@ -781,6 +781,39 @@ class HeaderMatchingSpec extends Specification {
     ['application/json', 'application/*+json']     | 'text/.*'                       | false
   }
 
+  def 'match headers - compares all the values when the actual value was split'() {
+    given:
+    def expectedRequest = new HttpRequest()
+    expectedRequest.headers = [(header): expected]
+
+    def pact = new V4Pact(new Consumer('test-consumer'), new Provider('test-provider'))
+    def interaction = new V4Interaction.SynchronousHttp('test interaction')
+    def config = new MatchingConfiguration(true, false, true, false)
+    def context = new PlanMatchingContext(pact, interaction, config)
+
+    def request = new HttpRequest()
+    request.headers = [(header): actual]
+
+    when:
+    def plan = new ExecutionPlan('header-test')
+    plan.add(V2MatchingEngine.INSTANCE.setupHeaderPlan(expectedRequest, context))
+    def executedPlan = V2MatchingEngine.INSTANCE.executeRequestPlan(plan, request, context)
+
+    then:
+    executedPlan.planRoot.result.truthy == matches
+
+    where:
+    header     | expected           | actual               | matches
+    'X-Custom' | ['a, b']           | ['a', 'b']           | true
+    'X-Custom' | ['a,b']            | ['a', 'b']           | true
+    'X-Custom' | ['a,b', 'c']       | ['a', 'b', 'c']      | true
+    'Vary'     | ['Accept, Origin'] | ['Accept', 'Origin'] | true
+    'X-Custom' | ['a,b']            | ['a', 'c']           | false
+    'X-Custom' | ['a,b']            | ['a', 'b', 'c']      | false
+    'X-Custom' | ['a']              | ['a', 'b']           | false
+    'X-Custom' | ['x ,y', 'z']      | ['x, y', 'z']        | false
+  }
+
   def 'match headers with values having different lengths'() {
     given:
     def expectedRequest = new HttpRequest()

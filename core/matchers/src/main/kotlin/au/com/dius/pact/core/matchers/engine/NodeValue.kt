@@ -2,11 +2,13 @@ package au.com.dius.pact.core.matchers.engine
 
 import au.com.dius.pact.core.matchers.BodyItemMatchResult
 import au.com.dius.pact.core.matchers.BodyMismatchFactory
+import au.com.dius.pact.core.matchers.HeaderMatcher.sameValuesWhenSplit
 import au.com.dius.pact.core.matchers.Matchers.compareLists
 import au.com.dius.pact.core.matchers.domatch
 import au.com.dius.pact.core.model.Into
 import au.com.dius.pact.core.model.XmlUtils.renderXml
 import au.com.dius.pact.core.model.constructPath
+import au.com.dius.pact.core.model.matchingrules.EqualsMatcher
 import au.com.dius.pact.core.model.matchingrules.MatchingRule
 import au.com.dius.pact.core.support.isNotEmpty
 import au.com.dius.pact.core.support.json.JsonValue
@@ -408,7 +410,7 @@ sealed class NodeValue: Into<NodeValue> {
             val result = domatch(matcher, p, expected, actual, BodyMismatchFactory, cascaded, context)
             listOf(BodyItemMatchResult(constructPath(p), result))
           }.flatMap { it.result }
-          if (result.isNotEmpty() && !(actual is SLIST && matchesWholeHeaderValue(expected.items.joinToString(", "),
+          if (result.isNotEmpty() && !(actual is SLIST && matchesWholeHeaderValue(expected.items,
               actual.items, matcher, cascaded, actionPath, context))) {
             result.joinToString(", ") { it.mismatch }
           } else {
@@ -431,8 +433,8 @@ sealed class NodeValue: Into<NodeValue> {
                   val result = domatch(matcher, p, expected, actual, BodyMismatchFactory, cascaded, context)
                   listOf(BodyItemMatchResult(constructPath(p), result))
             }.flatMap { it.result }
-            if (result.isNotEmpty() && !matchesWholeHeaderValue(expected.string, actual.items, matcher, cascaded,
-                actionPath, context)) {
+            if (result.isNotEmpty() && !matchesWholeHeaderValue(listOf(expected.string), actual.items, matcher,
+                cascaded, actionPath, context)) {
               result.joinToString(", ") { it.mismatch }
             } else {
               null
@@ -456,10 +458,11 @@ sealed class NodeValue: Into<NodeValue> {
     /**
      * A matcher written against the whole value of a multi-value header (i.e. a regex for "a, b")
      * must still match after the actual value has been split into its values. See #1862.
+     * For equality, the whitespace around the commas is ignored, because it is lost when the value is split.
      */
     @Suppress("LongParameterList")
     private fun matchesWholeHeaderValue(
-      expected: String,
+      expected: List<String>,
       actual: List<String>,
       matcher: MatchingRule,
       cascaded: Boolean,
@@ -467,8 +470,9 @@ sealed class NodeValue: Into<NodeValue> {
       context: PlanMatchingContext
     ): Boolean {
       return actionPath.getOrNull(1) == "headers" && actual.size > 1 &&
-        domatch(matcher, actionPath, expected, actual.joinToString(", "),
-          BodyMismatchFactory, cascaded, context.matchingContext).isEmpty()
+        (matcher is EqualsMatcher && sameValuesWhenSplit(expected, actual) ||
+          domatch(matcher, actionPath, expected.joinToString(", "), actual.joinToString(", "),
+            BodyMismatchFactory, cascaded, context.matchingContext).isEmpty())
     }
   }
 }

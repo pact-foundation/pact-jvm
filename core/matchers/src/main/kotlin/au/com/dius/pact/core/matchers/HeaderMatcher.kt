@@ -41,6 +41,15 @@ object HeaderMatcher {
   fun stripWhiteSpaceAfterCommas(str: String): String = Regex(",\\s*").replace(str, ",")
 
   /**
+   * If the values are the same after splitting both on commas. Only true when there are more actual values than
+   * expected ones, i.e. the actual value was split and the whitespace around the commas is lost.
+   */
+  fun sameValuesWhenSplit(expected: List<String>, actual: List<String>): Boolean {
+    val split = { values: List<String> -> values.flatMap { it.split(',') }.map { it.trim() } }
+    return actual.size > expected.size && split(expected) == split(actual)
+  }
+
+  /**
    * Compares the expected header value to the actual, delegating to any matching rules if present
    */
   @JvmStatic
