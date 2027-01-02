@@ -61,6 +61,32 @@ class ExpressionParserSpec extends Specification {
     expressionParser.parseExpression('  <<value>>  ', DataType.RAW, valueResolver) == '  [value]  '
   }
 
+  @Unroll
+  def 'supports expression markers of any length - #expression'() {
+    given:
+    expressionParser = new ExpressionParser(start, end)
+
+    expect:
+    expressionParser.parseExpression(expression, DataType.RAW, valueResolver) == result
+
+    where:
+
+    start | end  | expression                | result
+    '{'   | '}'  | '/{value}/{value2}'       | '/[value]/[value2]'
+    '{'   | '}'  | '/{}/{value}'             | '//[value]'
+    '<%=' | '%>' | '/<%=value%>/<%=value2%>' | '/[value]/[value2]'
+  }
+
+  @RestoreSystemProperties
+  def 'supports expression markers of any length when overridden with sys props'() {
+    given:
+    System.setProperty('pact.expressions.start', '{')
+    System.setProperty('pact.expressions.end', '}')
+
+    expect:
+    expressionParser.parseExpression('/{value}/{value2}', DataType.RAW, valueResolver, true) == '/[value]/[value2]'
+  }
+
   def 'Handles Empty Expression'() {
     expect:
     expressionParser.parseExpression('${}', DataType.RAW) == ''
